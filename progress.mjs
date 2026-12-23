@@ -29,11 +29,11 @@ async function refresh(){
     if(!response.ok)throw Error();
     const data=await response.json();
     if(data.mode==="static"){
-      rows.replaceChildren();status.textContent="進捗の共有はSitesサーバーを接続すると利用できます。";return;
+      rows.replaceChildren();status.textContent="進捗は響が更新します。";return;
     }
     const {items}=data,updated=JSON.stringify(items);
     if(updated!==signature){draw(items);signature=updated}
-    status.textContent=items.length?"":"ChatGPTで仕事デスクを選び、「この案件の進捗を記録して」と伝えると、ここに表示されます。";
+    status.textContent=items.length?"":"響が進捗を更新すると、ここに表示されます。";
   }catch{status.textContent=signature?"更新できませんでした。前回取得した内容を表示しています。":"進捗を取得できません。ログイン状態を確認して再度更新してください。"}
   finally{loading=false;reload.disabled=false}
 }

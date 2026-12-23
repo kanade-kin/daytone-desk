@@ -1,23 +1,23 @@
-const hosts = new Set(["music.youtube.com","youtube.com","www.youtube.com","m.youtube.com","youtu.be"]);
-const videoPattern = /^[\w-]{11}$/;
-const listPattern = /^[\w-]{2,160}$/;
+const youtubeHosts = new Set(["music.youtube.com","youtube.com","www.youtube.com","m.youtube.com","youtu.be"]);
+const kinds = new Set(["track","album","playlist"]);
+const idPattern = /^[A-Za-z0-9]{22}$/;
 export function parseMusicLink(value) {
   let url;
   try { url = new URL(value.trim()); } catch { throw Error("共有リンクを貼り付けてください。"); }
-  if (url.protocol !== "https:" || !hosts.has(url.hostname) || url.username || url.password || url.port)
-    throw Error("YouTube MusicまたはYouTubeの共有リンクを入力してください。");
-  const list = url.searchParams.get("list") || "";
-  let video = "";
-  if (url.hostname === "youtu.be") video = url.pathname.slice(1);
-  else if (url.pathname === "/watch") video = url.searchParams.get("v") || "";
-  else if (/^\/(?:shorts|live)\//.test(url.pathname)) video = url.pathname.split("/")[2] || "";
-  else if (url.pathname !== "/playlist") throw Error("曲の「共有」、またはプレイリストの「共有」からリンクをコピーしてください。");
-  if ((video && !videoPattern.test(video)) || (list && !listPattern.test(list)) || (!video && !list))
-    throw Error("曲またはプレイリストのIDを確認できませんでした。");
-  const link = new URL(video ? "https://music.youtube.com/watch" : "https://music.youtube.com/playlist");
-  const embed = new URL("https://www.youtube.com/embed/" + (video || "videoseries"));
-  if (video) link.searchParams.set("v",video);
-  if (list) { link.searchParams.set("list",list); embed.searchParams.set("list",list); }
-  return {video,list,link:link.href,embed:embed.href};
+  if (url.protocol !== "https:" || url.username || url.password || url.port)
+    throw Error("Spotifyの共有リンクを入力してください。");
+  if (youtubeHosts.has(url.hostname))
+    throw Error("YouTubeのリンクは使えません。Spotifyの共有リンクを入力してください。");
+  if (url.hostname !== "open.spotify.com")
+    throw Error("Spotifyの共有リンクを入力してください。");
+  const parts = url.pathname.split("/").filter(Boolean);
+  // Spotifyの共有は https://open.spotify.com/<kind>/<id>（?si= 等のクエリ付きも可）。
+  // アプリからの共有で付くことのある /intl-ja/ のような言語プレフィックスにも対応する。
+  if (parts.length === 3 && /^intl-[a-z]{2}$/i.test(parts[0])) parts.shift();
+  if (parts.length !== 2 || !kinds.has(parts[0]) || !idPattern.test(parts[1]))
+    throw Error("Spotifyの曲・アルバム・プレイリストの共有リンクを入力してください。");
+  const [kind, id] = parts;
+  const link = "https://open.spotify.com/" + kind + "/" + id;
+  const embed = "https://open.spotify.com/embed/" + kind + "/" + id;
+  return {kind, id, link, embed};
 }
-
